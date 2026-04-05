@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>橙程的名片</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 全局设置 */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+            background-color: #050505;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: #fff;
+            padding: 20px;
+        }
+
+        /* --- 1. 噪点纹理 --- */
+        .noise {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 5;
+            opacity: 0.07;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* --- 2. 彩虹背景 (增加缓慢旋转) --- */
+        .rainbow-bg {
+            position: fixed;
+            top: -20%; left: -20%;
+            width: 140%; height: 140%;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 50%, rgba(76, 29, 149, 0.4), transparent 60%),
+                        radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.3), transparent 50%),
+                        radial-gradient(circle at 20% 80%, rgba(234, 179, 8, 0.3), transparent 50%);
+            filter: blur(60px);
+            animation: bgRotate 20s linear infinite;
+        }
+
+        @keyframes bgRotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- 3. 开屏彩虹光束 (改为无限循环) --- */
+        .rainbow-beams {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            animation: beamsBreath 6s ease-in-out infinite;
+        }
+
+        .rainbow-beams::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(255, 0, 0, 0.08) 40%,
+                rgba(255, 127, 0, 0.08) 45%,
+                rgba(255, 255, 0, 0.08) 50%,
+                rgba(0, 255, 0, 0.08) 55%,
+                rgba(0, 0, 255, 0.08) 60%,
+                rgba(139, 0, 255, 0.08) 65%,
+                transparent 75%
+            );
+            transform: translate(-100%, -100%) rotate(45deg);
+            animation: beamsShoot 6s linear infinite;
+        }
+
+        @keyframes beamsBreath {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes beamsShoot {
+            0% { transform: translate(-100%, -100%) rotate(45deg); }
+            100% { transform: translate(100%, 100%) rotate(45deg); }
+        }
+
+        /* --- 4. 内容卡片 --- */
+        .card {
+            width: 100%;
+            max-width: 360px;
+            padding: 40px 30px;
+            position: relative;
+            z-index: 10;
+            opacity: 0;
+            animation: textPopUp 2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes textPopUp {
+            0% { opacity: 0; transform: translateY(100vh) rotate(15deg) scale(0.8); }
+            100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+        }
+
+        h1 {
+            font-size: 42px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 15px;
+            letter-spacing: -1px;
+            background: linear-gradient(to bottom, #fff, #a5a5a5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 10px rgba(0,0,0,0.3));
+        }
+
+        .bio {
+            font-size: 15px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 40px;
+            line-height: 1.6;
+            max-width: 85%;
+            filter: drop-shadow(0 1px 5px rgba(0,0,0,0.2));
+        }
+
+        .contact-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            opacity: 0;
+            animation: slideUp 0.8s ease-out forwards;
+            cursor: pointer; /* 添加鼠标指针样式 */
+            user-select: none; /* 防止双击选中文本 */
+        }
+
+        .contact-item:nth-child(1) { animation-delay: 2.2s; }
+        .contact-item:nth-child(2) { animation-delay: 2.3s; }
+        .contact-item:nth-child(3) { animation-delay: 2.4s; }
+        .contact-item:nth-child(4) { animation-delay: 2.5s; }
+        .contact-item:nth-child(5) { animation-delay: 2.6s; }
+
+        .contact-item:hover {
+            border-bottom-color: rgba(255, 255, 255, 0.4);
+            padding-left: 10px;
+        }
+
+        /* 点击后的缩放动画 */
+        .contact-item:active {
+            transform: scale(0.98);
+        }
+
+        .icon {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-right: 20px;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .info { text-align: left; }
+
+        .label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 4px;
+            display: block;
+            font-weight: 500;
+        }
+
+        .value {
+            font-size: 18px;
+            font-weight: 500;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+        }
+
+        .footer {
+            margin-top: 50px;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.2);
+            text-align: left;
+            letter-spacing: 1px;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- 噪点层 -->
+    <div class="noise"></div>
+    
+    <!-- 背景层 -->
+    <div class="rainbow-bg"></div>
+    
+    <!-- 循环彩虹光束 -->
+    <div class="rainbow-beams"></div>
+
+    <!-- 卡片内容 -->
+    <div class="card">
+        <!-- 名字 -->
+        <h1>橙程</h1>
+        
+        <!-- 简介 -->
+        <p class="bio">
+            保持热爱，不负自己。
+        </p>
+
+        <!-- 列表 -->
+        <div class="contact-list">
+            
+            <!-- 微信 -->
+            <div class="contact-item" onclick="copyToClipboard('TingDongYun_plus', this)">
+                <div class="icon"><i class="fab fa-weixin"></i></div>
+                <div class="info">
+                    <span class="label">WeChat</span>
+                    <span class="value">TingDongYun_plus</span>
+                </div>
+            </div>
+
+            <!-- QQ -->
+            <div class="contact-item" onclick="copyToClipboard('1878498728', this)">
+                <div class="icon"><i class="fab fa-qq"></i></div>
+                <div class="info">
+                    <span class="label">QQ</span>
+                    <span class="value">1878498728</span>
+                </div>
+            </div>
+
+            <!-- Telegram -->
+            <div class="contact-item" onclick="copyToClipboard('HC126', this)">
+                <div class="icon"><i class="fab fa-telegram-plane"></i></div>
+                <div class="info">
+                    <span class="label">Telegram</span>
+                    <span class="value">HC126</span>
+                </div>
+            </div>
+
+            <!-- Twitter -->
+            <div class="contact-item" onclick="copyToClipboard('暂无', this)">
+                <div class="icon"><i class="fab fa-twitter"></i></div>
+                <div class="info">
+                    <span class="label">Twitter</span>
+                    <span class="value">暂无</span>
+                </div>
+            </div>
+
+            <!-- 电话 -->
+            <div class="contact-item" onclick="copyToClipboard('01021943431', this)">
+                <div class="icon"><i class="fas fa-mobile-alt"></i></div>
+                <div class="info">
+                    <span class="label">Phone</span>
+                    <span class="value">01021943431</span>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="footer">
+            &copy; 2024 CHENG CHENG
+        </div>
+    </div>
+
+    <script>
+        // 复制文本到剪贴板的函数
+        function copyToClipboard(text, element) {
+            // 如果内容是“暂无”，则不执行复制
+            if (text === '暂无') {
+                return;
+            }
+
+            // 使用现代浏览器的剪贴板 API
+            navigator.clipboard.writeText(text).then(() => {
+                // 复制成功后，给元素添加一个临时的样式，提示用户
+                const originalBorder = element.style.borderBottomColor;
+                element.style.borderBottomColor = 'rgba(255, 255, 255, 0.8)';
+                
+                // 1.5秒后恢复原样
+                setTimeout(() => {
+                    element.style.borderBottomColor = originalBorder;
+                }, 1500);
+            }).catch(err => {
+                // 如果复制失败（例如在不支持的环境中），在控制台输出错误
+                console.error('复制失败: ', err);
+            });
+        }
+    </script>
+</body>
+</html>
